@@ -5,14 +5,18 @@ import FolderSection from './FolderSection';
 import TempFolderSection from './TempFolderSection';
 import TimeFilterTabs from './TimeFilterTabs';
 import { useNavigate } from 'react-router-dom';
-import { useUnifiedFolderContext } from '../../contexts/UnifiedFolderContext';
+import { useDemoFolderContext } from '../../contexts/DemoFolderContext';
 import FolderListDrawer from './FolderListDrawer';
 import PageLoader from '../../components/PageLoader';
 
 function DemoLabLayout() {
-  const { folders, folderIsLoading, isReadOnlyMode } = useUnifiedFolderContext();
+  const {
+    demoFolders: folders,
+    demoFolderIsLoading: folderIsLoading,
+    demoFolderHasError,
+    retryDemoFolders,
+  } = useDemoFolderContext();
   const [openFolder, setOpenFolder] = useState(null);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const navigate = useNavigate();
 
   const allHerbs = folders?.flatMap((folder) =>
@@ -24,6 +28,18 @@ function DemoLabLayout() {
   );
 
   if (folderIsLoading) return <PageLoader />;
+  if (demoFolderHasError)
+    return (
+      <div role="alert" className="container-broad my-12 text-center">
+        <p>Demo 實驗室暫時無法載入，請再試一次。</p>
+        <button
+          className="bg-grass my-4 rounded-full px-6 py-2 text-white"
+          onClick={retryDemoFolders}
+        >
+          重新載入
+        </button>
+      </div>
+    );
 
   return (
     <div className="container-broad my-12">
@@ -59,8 +75,8 @@ function DemoLabLayout() {
         {/* Sidebar：資料夾列表欄 */}
         <aside className="md:hidden">
           <FolderListDrawer
-            onClick={() => setIsDrawerOpen(true)}
             folders={folders}
+            isReadOnlyMode={true}
             folderIsLoading={folderIsLoading}
             openFolder={openFolder}
             setOpenFolder={setOpenFolder}
@@ -69,6 +85,7 @@ function DemoLabLayout() {
 
         <aside className="bg-jade border-land order-1 hidden w-full overflow-y-scroll rounded-xl border-1 md:order-1 md:block md:w-1/4">
           <FolderListPanel
+            isReadOnlyMode={true}
             folders={folders}
             folderIsLoading={folderIsLoading}
             openFolder={openFolder}

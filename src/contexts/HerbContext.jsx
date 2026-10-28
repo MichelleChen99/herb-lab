@@ -1,66 +1,52 @@
-import { createContext, useContext, useEffect, useReducer, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useReducer, useState } from 'react';
 import axios from '../utils/axiosInstance';
+import { loadWithRetry } from '../utils/loadWithRetry';
 import { herbQueryReducer, herbQueryInitialState } from '../reducers/herbQueryReducer';
 
 const HerbContext = createContext();
 
 export function HerbProvider({ children }) {
   const [queryState, queryDispatch] = useReducer(herbQueryReducer, herbQueryInitialState);
-
   const [herbs, setHerbs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-
-  const retryCountRef = useRef(0); // 保留計數狀態
-  const retryIntervalRef = useRef(null);
-  const MAX_RETRIES = 3;
+  const [requestKey, setRequestKey] = useState(0);
 
   useEffect(() => {
-    async function fetchHerbData() {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setIsLoading(true);
+    setHasError(false);
+    async function fetchHerbs() {
       try {
-        const res = await axios.get('/herbs');
-        // 對應後端資料結構 res.status(200).json({...data: {herbs}})
-        const data = res.data.data.herbs;
-
-        setHerbs(data);
-        setHasError(false); // 成功後清除錯誤狀態
-
-        // 清除 interval 與 retry count
-        if (retryIntervalRef.current) {
-          clearInterval(retryIntervalRef.current);
-          retryIntervalRef.current = null;
-        }
-        retryCountRef.current = 0;
-      } catch (err) {
-        console.error('無法取得中藥資料 🥲:', err);
-        setHasError(true);
-
-        // 如果目前沒有 retryIntervalRef，且重試次數小於3次，才設置 retryIntervalRef，避免無限迴圈
-        if (!retryIntervalRef.current && retryCountRef.current < MAX_RETRIES) {
-          retryIntervalRef.current = setInterval(() => {
-            retryCountRef.current++;
-            if (retryCountRef.current >= MAX_RETRIES) {
-              clearInterval(retryIntervalRef.current);
-              retryIntervalRef.current = null;
-              return;
-            }
-            fetchHerbData();
-          }, 5000);
+        const res = await loadWithRetry(() => axios.get('/herbs', { signal }), signal);
+        const data = res.data?.data?.herbs;
+        if (!Array.isArray(data)) throw new Error('Invalid herbs response');
+        if (!signal.aborted) setHerbs(data);
+      } catch (error) {
+        if (!signal.aborted) {
+          console.error('無法取得中藥資料:', error);
+          setHasError(true);
         }
       } finally {
-        setIsLoading(false);
+        if (!signal.aborted) setIsLoading(false);
       }
     }
-
-    fetchHerbData();
-    return () => {
-      if (retryIntervalRef.current) clearInterval(retryIntervalRef.current); // 清除倒數計時器
-    };
-  }, []);
+    fetchHerbs();
+    return () => controller.abort();
+  }, [requestKey]);
 
   return (
     <HerbContext.Provider
-      value={{ herbs, isLoading, setIsLoading, hasError, queryState, queryDispatch }}
+      value={{
+        herbs,
+        isLoading,
+        setIsLoading,
+        hasError,
+        queryState,
+        queryDispatch,
+        retryHerbs: () => setRequestKey((key) => key + 1),
+      }}
     >
       {children}
     </HerbContext.Provider>

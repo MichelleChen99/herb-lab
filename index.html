@@ -16,25 +16,25 @@
       href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
       rel="stylesheet"
     />
-    <!-- 手機版 Hero 動畫 -->
-    <link rel="preload" as="image" href="/images/homepage/img_homepage_hero_mobile.webp" />
-    <link rel="preload" as="image" href="/images/homepage/img_hero_mobile_1.webp" />
-    <link rel="preload" as="image" href="/images/homepage/img_hero_mobile_2.webp" />
-    <link rel="preload" as="image" href="/images/homepage/img_hero_mobile_3.webp" />
-
-    <!-- 平版 Hero 動畫 -->
-    <link rel="preload" as="image" href="/images/homepage/img_homepage_hero_tablet.webp" />
-    <link rel="preload" as="image" href="/images/homepage/img_hero_tablet_1.webp" />
-    <link rel="preload" as="image" href="/images/homepage/img_hero_tablet_2.webp" />
-    <link rel="preload" as="image" href="/images/homepage/img_hero_tablet_3.webp" />
-
-    <!-- 桌機版 Hero 動畫 -->
-    <link rel="preload" as="image" href="/images/homepage/img_homepage_hero_desktop.webp" />
-    <link rel="preload" as="image" href="/images/homepage/img_yang_hero.webp" />
-    <link rel="preload" as="image" href="/images/homepage/img_ying_hero.webp" />
-    <link rel="preload" as="image" href="/images/homepage/img_damp_hero.webp" />
-    <link rel="preload" as="image" href="/bubbles/bubble-left.svg" />
-    <link rel="preload" as="image" href="/bubbles/bubble-right.svg" />
+    <!-- 只預載目前螢幕尺寸使用的首屏背景 -->
+    <link
+      rel="preload"
+      as="image"
+      href="/images/homepage/img_homepage_hero_mobile.webp"
+      media="(width < 768px)"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/images/homepage/img_homepage_hero_tablet.webp"
+      media="(768px <= width <= 1024px)"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/images/homepage/img_homepage_hero_desktop.webp"
+      media="(width > 1024px)"
+    />
 
     <title>Herb Lab</title>
     <link rel="icon" href="/images/favicon-32x32.ico" sizes="32x32" />

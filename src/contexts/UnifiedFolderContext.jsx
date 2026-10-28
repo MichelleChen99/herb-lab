@@ -3,6 +3,7 @@ import { useFolderContext } from './FolderContext';
 import { useDemoFolderContext } from './DemoFolderContext';
 import { useAuthContext } from './AuthContext';
 import { createContext, useContext } from 'react';
+import AppLoader from '../components/AppLoader';
 
 const UnifiedFolderContext = createContext();
 
@@ -12,7 +13,8 @@ export function UnifiedFolderProvider({ children }) {
 
   const { demoFolders, demoFolderIsLoading } = useDemoFolderContext();
 
-  const { saveState, saveDispatch, folderIsLoading } = useFolderContext();
+  const { saveState, saveDispatch, folderIsLoading, folderHasError, retryFolders } =
+    useFolderContext();
 
   const unifiedContextValue = {
     folders: isDemo ? demoFolders : saveState.folders,
@@ -20,11 +22,13 @@ export function UnifiedFolderProvider({ children }) {
     saveDispatch: isDemo ? null : saveDispatch,
     folderIsLoading: isDemo ? demoFolderIsLoading : folderIsLoading,
     isReadOnlyMode: isDemo,
+    folderHasError: !isDemo && folderHasError,
+    retryFolders,
   };
 
   // 若尚未解析完 JWT，就不要渲染任何內容（避免誤判為 Demo 模式，拿到 undefined 資料 => 白畫面）
   if (!isAuthReady) {
-    return null;
+    return <AppLoader />;
   }
 
   return (

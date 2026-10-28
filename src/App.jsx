@@ -15,22 +15,16 @@ import AppLoader from './components/AppLoader';
 import MyLabLayout from './features/my-lab/MyLabLayout';
 import Login from './pages/Login';
 import DemoLabLayout from './features/my-lab/DemoLabLayout';
+import LoadError from './components/LoadError';
 
 export default function App() {
   // 狀態1：是否播完Logo動畫（timer控制時間）
   const [isIntroDone, setIsIntroDone] = useState(false);
 
   // 狀態2：等待 AuthContext 解析登入狀態與token（避免未準備好就判斷user）。
-  const { isAuthReady, user } = useAuthContext();
+  const { isAuthReady, user, authHasError, isAuthChecking, retryAuth } = useAuthContext();
 
   const showLoading = !isIntroDone || !isAuthReady;
-
-  // 提前喚醒後端 API，避免沉睡叫不醒
-  useEffect(() => {
-    fetch('https://api.tcmherblab.com/api/herbs')
-      .then(() => console.log('🟢 Render warmed up!'))
-      .catch(() => console.log('🟡 Backend not ready yet.'));
-  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => setIsIntroDone(true), 2000);
@@ -58,6 +52,17 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      {authHasError &&
+        (isAuthChecking ? (
+          <p role="status" className="p-4 text-center">
+            正在重新確認登入狀態…
+          </p>
+        ) : (
+          <LoadError
+            message="暫時無法確認登入狀態，仍可瀏覽公開內容。請重試以恢復登入功能。"
+            onRetry={retryAuth}
+          />
+        ))}
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<Homepage />} />
@@ -77,7 +82,13 @@ export default function App() {
           <Route
             path="my-lab"
             element={
-              user ? <MyLabLayout /> : isAuthReady ? <Navigate to="/my-lab/demo" replace /> : null
+              authHasError ? (
+                <p className="p-8 text-center">請先重新確認登入狀態，再開啟我的實驗室。</p>
+              ) : user ? (
+                <MyLabLayout />
+              ) : isAuthReady ? (
+                <Navigate to="/my-lab/demo" replace />
+              ) : null
             }
           />
           <Route path="my-lab/demo" element={<DemoLabLayout />} />

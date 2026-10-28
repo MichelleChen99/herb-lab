@@ -5,6 +5,10 @@ import HerbCard from './HerbCard';
 function TempFolderSection({ folders, saveDispatch }) {
   const tempFolder = folders.find((folder) => folder.name === '暫存區');
 
+  if (!tempFolder) {
+    return <p className="p-4 text-center text-stone-600">目前沒有暫存的中藥。</p>;
+  }
+
   return (
     <div>
       <div className="sticky top-0 left-0 z-10 bg-white/90 p-4 backdrop-blur">

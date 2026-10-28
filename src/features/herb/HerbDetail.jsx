@@ -8,33 +8,64 @@ import { useUnifiedFolderContext } from '../../contexts/UnifiedFolderContext';
 import { useToastContext } from '../../contexts/ToastContext';
 import PageLoader from '../../components/PageLoader';
 import { Link } from 'lucide-react';
+import { loadWithRetry } from '../../utils/loadWithRetry';
+import LoadError from '../../components/LoadError';
 
 function HerbDetail() {
   const params = useParams();
   const navigate = useNavigate();
   const { showToast } = useToastContext();
-  const { folders, saveDispatch, isReadOnlyMode } = useUnifiedFolderContext();
+  const { folders, saveDispatch, isReadOnlyMode, folderIsLoading, folderHasError } =
+    useUnifiedFolderContext();
   const [herb, setHerb] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  const [requestKey, setRequestKey] = useState(0);
+  const [loadedId, setLoadedId] = useState(null);
 
   useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setIsLoading(true);
+    setHasError(false);
+    setHerb(null);
     async function fetchHerb() {
       try {
-        const res = await axios.get(`/herbs/${params.id}`);
-        setHerb(res.data.data.herb);
+        const res = await loadWithRetry(() => axios.get(`/herbs/${params.id}`, { signal }), signal);
+        const data = res.data?.data?.herb;
+        if (data === undefined) throw new Error('Invalid herb response');
+        if (!signal.aborted) setHerb(data);
       } catch (err) {
-        console.error('抓取此中藥資料失敗 🥲:', err);
+        if (!signal.aborted && err.response?.status !== 404) {
+          console.error('抓取此中藥資料失敗:', err);
+          setHasError(true);
+        }
       } finally {
-        setIsLoading(false);
+        if (!signal.aborted) {
+          setLoadedId(params.id);
+          setIsLoading(false);
+        }
       }
     }
     fetchHerb();
-  }, [params.id]);
+    return () => controller.abort();
+  }, [params.id, requestKey]);
 
-  if (isLoading) return <PageLoader />;
+  if (isLoading || loadedId !== params.id) return <PageLoader />;
+  if (hasError)
+    return (
+      <LoadError
+        message="中藥詳情暫時無法載入，請再試一次。"
+        onRetry={() => setRequestKey((key) => key + 1)}
+      />
+    );
   if (!herb) return <PageNotFound />;
 
   const handleSave = async () => {
+    if (folderIsLoading || folderHasError) {
+      showToast('收藏資料尚未準備好，請至我的實驗室確認或重新載入。', 'error');
+      return;
+    }
     const tempFolder = folders.find((folder) => folder.name === '暫存區');
     if (!tempFolder) return;
 

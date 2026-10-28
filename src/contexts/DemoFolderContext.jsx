@@ -1,34 +1,59 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import axios from '../utils/axiosInstance';
+import { loadWithRetry } from '../utils/loadWithRetry';
 
 const DemoFolderContext = createContext();
 
 export function DemoFolderProvider({ children }) {
   const [folders, setFolders] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  const [requestKey, setRequestKey] = useState(0);
 
   // Demo 模式（未登入，Read only）
   useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setIsLoading(true);
+    setHasError(false);
     async function fetchDemoFolder() {
       try {
-        const res = await axios.get('/my-lab/demo/folders');
-        const data = res.data.data.filteredFolders;
+        const res = await loadWithRetry(
+          () => axios.get('/my-lab/demo/folders', { signal }),
+          signal
+        );
+        const data = res.data?.data?.filteredFolders;
+        if (!Array.isArray(data)) throw new Error('Invalid demo folders response');
 
-        setFolders(data);
+        if (!signal.aborted)
+          setFolders(
+            data.filter(Boolean).map((folder) => ({
+              ...folder,
+              items: (Array.isArray(folder.items) ? folder.items : []).filter(
+                (item) => item?.herbId?._id
+              ),
+            }))
+          );
       } catch (err) {
-        console.error('無法取得資料夾 🥲:', err);
+        if (!signal.aborted) {
+          console.error('無法取得資料夾:', err);
+          setHasError(true);
+        }
       } finally {
-        setIsLoading(false);
+        if (!signal.aborted) setIsLoading(false);
       }
     }
     fetchDemoFolder();
-  }, []);
+    return () => controller.abort();
+  }, [requestKey]);
 
   return (
     <DemoFolderContext.Provider
       value={{
         demoFolders: folders,
         demoFolderIsLoading: isLoading,
+        demoFolderHasError: hasError,
+        retryDemoFolders: () => setRequestKey((key) => key + 1),
       }}
     >
       {children}

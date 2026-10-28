@@ -11,6 +11,7 @@ function FolderListDrawer({
   openFolder,
   setOpenFolder,
   saveDispatch,
+  isReadOnlyMode,
 }) {
   return (
     <ReusableDrawer
@@ -31,13 +32,14 @@ function FolderListDrawer({
         openFolder={openFolder}
         setOpenFolder={setOpenFolder}
         saveDispatch={saveDispatch}
+        isReadOnlyMode={isReadOnlyMode}
       />
     </ReusableDrawer>
   );
 }
 
 FolderListDrawer.propTypes = {
-  onClick: PropTypes.func.isRequired,
+  onClick: PropTypes.func,
 };
 
 export default FolderListDrawer;

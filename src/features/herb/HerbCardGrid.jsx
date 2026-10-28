@@ -6,11 +6,21 @@ import { useState } from 'react';
 import HerbCardSkeleton from './HerbCardSkeleton';
 
 function HerbCardGrid({ mainRef }) {
-  const { queryState } = useHerbContext();
+  const { queryState, hasError, retryHerbs } = useHerbContext();
   const [visibleCount, setVisibleCount] = useState(15);
   const isFiltered = queryState.displayMode === 'result';
   const source = isFiltered ? queryState.filteredHerbs : queryState.rawHerbs;
   const displayHerbs = source.slice(0, visibleCount);
+
+  if (hasError)
+    return (
+      <div ref={mainRef} role="alert" className="my-8 text-center">
+        <p>中藥資料暫時無法載入，請再試一次。</p>
+        <button className="bg-grass my-4 rounded-full px-6 py-2 text-white" onClick={retryHerbs}>
+          重新載入
+        </button>
+      </div>
+    );
 
   return (
     <div ref={mainRef}>

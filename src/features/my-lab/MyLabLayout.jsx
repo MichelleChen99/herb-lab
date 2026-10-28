@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAuthContext } from '../../contexts/AuthContext';
 import TempFolderSection from './TempFolderSection';
 import FolderSection from './FolderSection';
@@ -10,18 +10,21 @@ import { useUnifiedFolderContext } from '../../contexts/UnifiedFolderContext';
 import FolderListDrawer from './FolderListDrawer';
 import { useToastContext } from '../../contexts/ToastContext';
 import PageLoader from '../../components/PageLoader';
+import LoadError from '../../components/LoadError';
 
 function MyLabLayout() {
-  const { folders, herbCollection, folderIsLoading, saveDispatch } = useUnifiedFolderContext();
+  const { folders, herbCollection, folderIsLoading, saveDispatch, folderHasError, retryFolders } =
+    useUnifiedFolderContext();
   const { user, isAuthReady, logout } = useAuthContext();
   const { showToast } = useToastContext();
   const [openFolder, setOpenFolder] = useState(null);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const navigate = useNavigate();
 
   const allHerbs = herbCollection;
 
   if (folderIsLoading) return <PageLoader />;
+  if (folderHasError)
+    return <LoadError message="我的實驗室暫時無法載入，請再試一次。" onRetry={retryFolders} />;
 
   return (
     <div className="container-broad my-12">
@@ -67,7 +70,6 @@ function MyLabLayout() {
         {/* Sidebar：資料夾列表欄 */}
         <aside className="md:hidden">
           <FolderListDrawer
-            onClick={() => setIsDrawerOpen(true)}
             folders={folders}
             folderIsLoading={folderIsLoading}
             openFolder={openFolder}
